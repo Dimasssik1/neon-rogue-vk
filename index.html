@@ -73,23 +73,21 @@
         loadingCover.style.background = "url('Images/background.png') center / cover";
         loadingCover.style.display = "";
 
-        // Глобальная переменная для вызовов из VKBridgePlugin.jslib
+        // Глобальный объект инстанса Unity для связи с C#
         window.unityInstance = null;
 
-        // --- Управление видимостью и звуком (Замечание модерации №4) ---
+        // Отправка состояния видимости игры в C# (глушим / включаем аудио)
         function setAppVisibility(isVisible) {
             if (window.unityInstance) {
                 window.unityInstance.SendMessage('PlatformManager', 'OnAppVisibilityChanged', isVisible ? 1 : 0);
             }
         }
 
-        // 1. Инициализация и слушатели VK Bridge
+        // 1. Инициализация и слушатели событий VK Bridge (для моб. клиентов ВК)
         if (typeof vkBridge !== 'undefined') {
-            vkBridge.send('VKWebAppInit').then(data => {
-                console.log('[VK Bridge] Initialized successfully');
-            }).catch(error => {
-                console.warn('[VK Bridge] Init error:', error);
-            });
+            vkBridge.send('VKWebAppInit')
+                .then(data => console.log('[VK Bridge] Init Success'))
+                .catch(err => console.warn('[VK Bridge] Init Error:', err));
 
             vkBridge.subscribe((e) => {
                 if (!e.detail) return;
@@ -103,15 +101,17 @@
             });
         }
 
-        // 2. Слушатели браузера (вкладки на ПК и уход с экрана)
+        // 2. Слушатели событий браузера (вкладки на ПК и уход в фон)
         document.addEventListener('visibilitychange', () => {
             setAppVisibility(!document.hidden);
         });
+
         window.addEventListener('blur', () => setAppVisibility(false));
         window.addEventListener('focus', () => {
             setAppVisibility(true);
             FocusGame();
         });
+
         window.addEventListener('pointerdown', () => FocusGame());
 
         function FocusGame() {
@@ -124,7 +124,7 @@
         // Отключение контекстного меню правой кнопки мыши
         document.addEventListener('contextmenu', event => event.preventDefault());
 
-        // Запуск Unity
+        // Запуск Unity движка
         const script = document.createElement("script");
         script.src = loaderUrl;
         script.onload = () => {
