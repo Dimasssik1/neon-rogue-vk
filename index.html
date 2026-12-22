@@ -5,10 +5,8 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>NEON ROGUE</title>
-
     <!-- VK Bridge SDK -->
     <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
-
     <style>
         * {
             box-sizing: border-box;
@@ -43,8 +41,7 @@
         canvas:focus {
             outline: none;
         }
-
-        /* ЭКРАН ЗАГРУЗКИ (ЖЕСТКО ПО ЦЕНТРУ С !important) */
+        /* Чистый экран загрузки без битых картинок */
         #loading-cover {
             position: fixed !important;
             top: 0 !important;
@@ -120,13 +117,15 @@
                 .catch((e) => console.warn('VK Bridge Init Warning:', e));
         }
 
-        // 2. Конфигурация Unity WebGL
+        // 2. Конфигурация Unity WebGL (проверь префикс имени в папке Build)
         const buildUrl = "Build";
-        const loaderUrl = buildUrl + "/VK_Build.loader.js";
+        const buildName = "neon-rogue-vk"; // ЕСЛИ В ПАПКЕ BUILD ИМЕНА VK_Build.* ИЛИ MiniZombi.* — ЗАМЕНИ ТУТ ЭТО СЛОВО
+
+        const loaderUrl = buildUrl + "/" + buildName + ".loader.js";
         const config = {
-            dataUrl: buildUrl + "/VK_Build.data",
-            frameworkUrl: buildUrl + "/VK_Build.framework.js",
-            codeUrl: buildUrl + "/VK_Build.wasm",
+            dataUrl: buildUrl + "/" + buildName + ".data",
+            frameworkUrl: buildUrl + "/" + buildName + ".framework.js",
+            codeUrl: buildUrl + "/" + buildName + ".wasm",
             streamingAssetsUrl: "StreamingAssets",
             companyName: "DefaultCompany",
             productName: "NEON ROGUE",
@@ -144,7 +143,7 @@
 
         window.unityInstance = null;
 
-        // Заглушка звука при сворачивании
+        // Мьют звука при сворачивании и смене вкладок
         function updateAppVisibility(isVisible) {
             if (window.unityInstance) {
                 window.unityInstance.SendMessage('PlatformManager', 'OnAppVisibilityChanged', isVisible ? 1 : 0);
@@ -181,7 +180,6 @@
                 alert("Ошибка загрузки игры: " + message);
             });
         };
-
         document.body.appendChild(script);
     </script>
 </body>
