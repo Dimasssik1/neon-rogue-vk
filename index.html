@@ -5,87 +5,95 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>NEON ROGUE</title>
-    <link rel="stylesheet" href="./style.css">
 
     <!-- VK Bridge SDK -->
     <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
 
     <style>
-        canvas:focus {
-            outline: none;
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
         }
 
         html, body {
-            padding: 0;
-            margin: 0;
-            overflow: hidden;
-            overscroll-behavior: none;
-            -webkit-touch-callout: none;
-            -webkit-user-select: none;
-            user-select: none;
-            -webkit-tap-highlight-color: rgba(0,0,0,0);
+            width: 100%;
             height: 100%;
+            overflow: hidden;
             background-color: #12141c;
+            user-select: none;
+            -webkit-user-select: none;
         }
 
         #unity-container {
             width: 100%;
             height: 100%;
             position: absolute;
-        }
-
-        #loading-cover {
-            position: absolute;
             top: 0;
             left: 0;
+        }
+
+        #unity-canvas {
             width: 100%;
             height: 100%;
             background-color: #12141c;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 999;
+            display: block;
+        }
+
+        canvas:focus {
+            outline: none;
+        }
+
+        /* ЭКРАН ЗАГРУЗКИ (ЖЕСТКО ПО ЦЕНТРУ С !important) */
+        #loading-cover {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            background-color: #12141c !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: center !important;
+            align-items: center !important;
+            z-index: 999999 !important;
         }
 
         #unity-loading-bar {
-            width: 300px;
-            text-align: center;
+            width: 320px !important;
+            max-width: 85% !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+        }
+
+        .loading-title {
+            color: #00FFAA;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
         }
 
         #unity-progress-bar-empty {
-            width: 100%;
-            height: 14px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 7px;
-            overflow: hidden;
-            border: 1px solid rgba(0, 255, 255, 0.3);
+            width: 100% !important;
+            height: 12px !important;
+            background: rgba(255, 255, 255, 0.1) !important;
+            border-radius: 6px !important;
+            overflow: hidden !important;
+            border: 1px solid rgba(0, 255, 255, 0.3) !important;
+            display: block !important;
+            position: relative !important;
         }
 
         #unity-progress-bar-full {
             width: 0%;
-            height: 100%;
-            background: linear-gradient(90deg, #00FFAA, #00FFFF);
-            transition: width 0.2s ease;
-        }
-
-        .spinner {
-            margin: 20px auto;
-            width: 40px;
-            height: 40px;
-            border: 4px solid rgba(0, 255, 255, 0.1);
-            border-top: 4px solid #00FFFF;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-
-        @keyframes spin {
-            0% {
-                transform: rotate(0deg);
-            }
-
-            100% {
-                transform: rotate(360deg);
-            }
+            height: 100% !important;
+            background: linear-gradient(90deg, #00FFAA, #00FFFF) !important;
+            border-radius: 6px !important;
+            transition: width 0.15s ease !important;
         }
     </style>
 </head>
@@ -94,24 +102,25 @@
         <canvas id="unity-canvas" tabindex="-1"></canvas>
     </div>
 
-    <!-- Экран загрузки без битых картинок -->
+    <!-- Загрузочный экран -->
     <div id="loading-cover">
         <div id="unity-loading-bar">
-            <div class="spinner" id="spinner"></div>
-            <div id="unity-progress-bar-empty" style="display: none;">
+            <div class="loading-title">ЗАГРУЗКА...</div>
+            <div id="unity-progress-bar-empty">
                 <div id="unity-progress-bar-full"></div>
             </div>
         </div>
     </div>
 
     <script>
-        // Инициализация VK Bridge на самом старте
+        // 1. Инициализация VK Bridge
         if (typeof vkBridge !== 'undefined') {
             vkBridge.send('VKWebAppInit')
-                .then(data => console.log('VK Bridge Init Success', data))
-                .catch(err => console.error('VK Bridge Init Error', err));
+                .then(() => console.log('✅ VK Bridge Init OK'))
+                .catch((e) => console.warn('VK Bridge Init Warning:', e));
         }
 
+        // 2. Конфигурация Unity WebGL
         const buildUrl = "Build";
         const loaderUrl = buildUrl + "/VK_Build.loader.js";
         const config = {
@@ -127,9 +136,7 @@
         const container = document.querySelector("#unity-container");
         const canvas = document.querySelector("#unity-canvas");
         const loadingCover = document.querySelector("#loading-cover");
-        const progressBarEmpty = document.querySelector("#unity-progress-bar-empty");
         const progressBarFull = document.querySelector("#unity-progress-bar-full");
-        const spinner = document.querySelector("#spinner");
 
         if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
             container.className = "unity-mobile";
@@ -137,13 +144,9 @@
 
         window.unityInstance = null;
 
-        // Блокировка контекстного меню
-        document.addEventListener('contextmenu', event => event.preventDefault());
-
-        // Обработка видимости и паузы звука для модерации VK
+        // Заглушка звука при сворачивании
         function updateAppVisibility(isVisible) {
             if (window.unityInstance) {
-                // Передаем 1 (видима) или 0 (свернута) в PlatformManager
                 window.unityInstance.SendMessage('PlatformManager', 'OnAppVisibilityChanged', isVisible ? 1 : 0);
             }
         }
@@ -154,28 +157,28 @@
 
         if (typeof vkBridge !== 'undefined') {
             vkBridge.subscribe((e) => {
-                if (e.detail.type === 'VKWebAppViewHide') {
+                if (e.detail && e.detail.type === 'VKWebAppViewHide') {
                     updateAppVisibility(false);
-                } else if (e.detail.type === 'VKWebAppViewRestore') {
+                } else if (e.detail && e.detail.type === 'VKWebAppViewRestore') {
                     updateAppVisibility(true);
                 }
             });
         }
 
-        // Загрузка Unity
+        // 3. Запуск Unity
         const script = document.createElement("script");
         script.src = loaderUrl;
         script.onload = () => {
             createUnityInstance(canvas, config, (progress) => {
-                spinner.style.display = "none";
-                progressBarEmpty.style.display = "block";
-                progressBarFull.style.width = `${100 * Math.max(progress, 0.05)}%`;
+                progressBarFull.style.width = (100 * progress) + "%";
             }).then((unityInstance) => {
                 window.unityInstance = unityInstance;
                 loadingCover.style.display = "none";
                 canvas.focus();
+                console.log("🎮 Game Loaded Successfully!");
             }).catch((message) => {
-                console.error("Unity Load Error:", message);
+                console.error("❌ Unity Load Error:", message);
+                alert("Ошибка загрузки игры: " + message);
             });
         };
 
