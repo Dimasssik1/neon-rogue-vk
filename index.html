@@ -62,7 +62,7 @@
         #unity-loading-bar {
             width: 320px !important;
             max-width: 85% !important;
-            display: flex !important;
+            display: flex;
             flex-direction: column !important;
             align-items: center !important;
         }
@@ -173,7 +173,7 @@
                 progressBarFull.style.width = (100 * progress) + "%";
             }).then((unityInstance) => {
                 window.unityInstance = unityInstance;
-                loadingCover.style.display = "none";
+                loadingCover.remove();
                 canvas.focus();
                 console.log("🎮 Game Loaded Successfully!");
             }).catch((message) => {
